@@ -1,5 +1,7 @@
 # NAD Receiver RS-232
 
+**Work in Progress, use at your own risk**
+
 A Home Assistant custom integration for controlling NAD receivers over an
 RS-232 serial connection, packaged for installation via [HACS](https://hacs.xyz/).
 
