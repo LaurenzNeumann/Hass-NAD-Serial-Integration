@@ -1,0 +1,52 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "[%key:common::config_flow::abort::already_configured_device%]"
+    },
+    "error": {
+      "cannot_connect": "[%key:common::config_flow::error::cannot_connect%]",
+      "unknown": "[%key:common::config_flow::error::unknown%]"
+    },
+    "step": {
+      "user": {
+        "title": "Select receiver model",
+        "data": {
+          "model": "Receiver model"
+        },
+        "data_description": {
+          "model": "Choose the NAD model you are setting up. Select \"NAD (generic)\" if your model is not listed."
+        }
+      },
+      "device": {
+        "title": "Connect to the receiver",
+        "data": {
+          "device": "[%key:common::config_flow::data::port%]",
+          "baud_rate": "Baud rate",
+          "max_volume": "Maximum volume"
+        },
+        "data_description": {
+          "device": "Serial port the receiver is connected to.",
+          "baud_rate": "Serial baud rate. Pre-filled with the default for the selected model.",
+          "max_volume": "Volume ceiling in dB (negative value). The Home Assistant volume slider will never send a command above this level, protecting your speakers and hearing."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "command_failed": {
+      "message": "Failed to send command to the NAD receiver: {error}"
+    }
+  },
+  "services": {
+    "send_command": {
+      "name": "Send command",
+      "description": "Send a raw NAD RS-232 command directly to the receiver.",
+      "fields": {
+        "command": {
+          "name": "Command",
+          "description": "NAD command string without the carriage-return framing, e.g. \"Main.Volume=-30\" or \"Main.Mute=On\"."
+        }
+      }
+    }
+  }
+}

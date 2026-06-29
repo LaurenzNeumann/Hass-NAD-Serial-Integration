@@ -1,0 +1,12 @@
+{
+  "domain": "nad_rs232",
+  "name": "NAD Receiver via RS-232",
+  "codeowners": [],
+  "config_flow": true,
+  "dependencies": ["usb"],
+  "documentation": "https://github.com/LaurenzNeumann/Hass-NAD-Serial-Integration",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "loggers": ["nad_rs232"],
+  "requirements": ["pyserial==3.5"]
+}
