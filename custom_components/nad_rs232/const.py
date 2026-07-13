@@ -10,7 +10,6 @@ LOGGER = logging.getLogger(__package__)
 DOMAIN = "nad_rs232"
 
 CONF_MODEL = "model"
-CONF_BAUD_RATE = "baud_rate"
 CONF_MAX_VOLUME = "max_volume"
 
 DEFAULT_MAX_VOLUME = -10  # dB — conservative safety cap, user-configurable

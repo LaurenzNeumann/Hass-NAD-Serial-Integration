@@ -19,7 +19,6 @@ from homeassistant.helpers.selector import (
 )
 
 from .const import (
-    CONF_BAUD_RATE,
     CONF_MAX_VOLUME,
     CONF_MODEL,
     DEFAULT_MAX_VOLUME,
@@ -63,14 +62,14 @@ def _device_schema() -> vol.Schema:
     )
 
 
-async def _async_attempt_connect(port: str, baud_rate: int) -> str | None:
+async def _async_attempt_connect(port: str) -> str | None:
     """Try to open the serial port.
 
     Returns None on success, or an error key string on failure.
     """
     loop = asyncio.get_running_loop()
     # Profile is not needed just to open the port; use any entry.
-    client = NADSerialClient(port, baud_rate, next(iter(SUPPORTED_MODELS.values())))
+    client = NADSerialClient(port, next(iter(SUPPORTED_MODELS.values())))
     try:
         await loop.run_in_executor(None, client.connect)
     except serial.SerialException:
@@ -118,18 +117,16 @@ class NADReceiverRS232ConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             port = user_input[CONF_DEVICE]
-            baud_rate = profile.default_baud_rate
 
             self._async_abort_entries_match({CONF_DEVICE: port})
 
-            error = await _async_attempt_connect(port, baud_rate)
+            error = await _async_attempt_connect(port)
             if error is None:
                 return self.async_create_entry(
                     title=profile.display_name,
                     data={
                         CONF_MODEL: self._model_key,
                         CONF_DEVICE: port,
-                        CONF_BAUD_RATE: baud_rate,
                         CONF_MAX_VOLUME: int(user_input[CONF_MAX_VOLUME]),
                     },
                 )

@@ -4,7 +4,7 @@ from homeassistant.const import CONF_DEVICE, Platform
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryNotReady
 
-from .const import CONF_BAUD_RATE, CONF_MODEL, LOGGER, NADConfigEntry
+from .const import CONF_MODEL, LOGGER, NADConfigEntry
 from .models import SUPPORTED_MODELS
 from .serial_client import NADSerialClient
 
