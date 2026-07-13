@@ -46,7 +46,7 @@ _MODEL_SCHEMA = vol.Schema(
 )
 
 
-def _device_schema(suggested_baud_rate: int) -> vol.Schema:
+def _device_schema() -> vol.Schema:
     return vol.Schema(
         {
             vol.Required(CONF_DEVICE): SerialPortSelector(),
@@ -118,7 +118,7 @@ class NADReceiverRS232ConfigFlow(ConfigFlow, domain=DOMAIN):
 
         if user_input is not None:
             port = user_input[CONF_DEVICE]
-            baud_rate = int(user_input[CONF_BAUD_RATE])
+            baud_rate = profile.default_baud_rate
 
             self._async_abort_entries_match({CONF_DEVICE: port})
 
@@ -138,7 +138,7 @@ class NADReceiverRS232ConfigFlow(ConfigFlow, domain=DOMAIN):
         return self.async_show_form(
             step_id="device",
             data_schema=self.add_suggested_values_to_schema(
-                _device_schema(profile.default_baud_rate),
+                _device_schema(),
                 user_input or {},
             ),
             errors=errors,
