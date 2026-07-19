@@ -68,7 +68,7 @@ async def async_setup_entry(
     platform = async_get_current_platform()
     platform.async_register_entity_service(
         "send_command",
-        vol.Schema({vol.Required("command"): cv.string}),
+        {vol.Required("command"): cv.string},
         "async_send_command",
     )
 

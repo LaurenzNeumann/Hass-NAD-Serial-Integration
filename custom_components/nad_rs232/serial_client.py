@@ -11,6 +11,12 @@ import serial
 
 from .models import NADModelProfile
 
+# Upper bound on frames read per response; lets us skip the NAD's leading
+# \r delimiter, blank frames, and a few interleaved unsolicited broadcasts
+# before the matching answer, without looping unboundedly. The loop also
+# stops early on a read timeout, so a quiet stream never reaches this cap.
+_MAX_RESPONSE_FRAMES = 8
+
 
 class NADSerialClient:
     """Wraps a serial connection to a NAD receiver."""
@@ -151,10 +157,12 @@ class NADSerialClient:
     # Internal helpers
     # ------------------------------------------------------------------
 
-    def _send_command(self, cmd: str) -> str | None:
+    def _send_command(self, cmd: str, expect: str | None = None) -> str | None:
         """Send a framed NAD command and return the stripped response.
 
-        Framing: \\r{cmd}\\r  —  response ends with \\r.
+        Framing: \\r{cmd}\\r  —  response ends with \\r. When ``expect`` is
+        set (a variable name), only a response frame for that variable is
+        returned, ignoring interleaved unsolicited broadcasts.
         Returns None on timeout or if the port is not open.
         """
         if self._serial is None or not self._serial.is_open:
@@ -162,10 +170,34 @@ class NADSerialClient:
 
         self._serial.reset_input_buffer()
         self._serial.write(f"\r{cmd}\r".encode("ascii"))
+        return self._read_response(expect)
 
-        raw = self._serial.read_until(b"\r")
-        resp = raw.decode("ascii", errors="replace").strip()
-        return resp if resp else None
+    def _read_response(self, expect: str | None = None) -> str | None:
+        """Read one relevant response frame from the receiver.
+
+        NAD frames replies as \\r{Variable}={Value}\\r, so a plain
+        read_until("\\r") stops on the leading delimiter and yields an
+        empty frame. The receiver also pushes unsolicited status frames
+        that can be interleaved with a query's answer.
+
+        Skip blank frames, and when ``expect`` is given (a variable name)
+        skip frames that do not belong to it, so an unsolicited broadcast
+        for another variable is never mistaken for the answer. Stops at
+        the first matching payload, a read timeout, or the frame budget.
+        """
+        assert self._serial is not None
+        prefix = f"{expect}=" if expect is not None else None
+        for _ in range(_MAX_RESPONSE_FRAMES):
+            raw = self._serial.read_until(b"\r")
+            if not raw:
+                break  # timed out with no more data
+            resp = raw.decode("ascii", errors="replace").strip()
+            if not resp:
+                continue  # empty leading/trailing delimiter frame
+            if prefix is None or resp.startswith(prefix):
+                return resp
+            # Unsolicited broadcast for another variable; keep reading.
+        return None
 
     def _query(self, variable: str) -> str | None:
         """Send a query for a variable and return its bare value.
@@ -173,7 +205,7 @@ class NADSerialClient:
         Sends "{variable}?" and strips the "{variable}=" prefix from the
         response, returning just the value part (e.g. "On", "-30", "3").
         """
-        resp = self._send_command(f"{variable}?")
+        resp = self._send_command(f"{variable}?", expect=variable)
         if resp is None:
             return None
         prefix = f"{variable}="
